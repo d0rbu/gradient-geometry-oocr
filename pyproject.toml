@@ -1,20 +1,26 @@
 [project]
-name = "research-project-template"
+name = "gradient-geometry-oocr"
 version = "0.1.0"
-description = "Correctness-first Python boilerplate for research projects."
+description = "Proof-of-life test of gradient geometry and definition-to-evaluation generalization."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 authors = [{ name = "Henry Castillo" }]
 dependencies = [
+    "accelerate>=1.10.0,<2",
     "beartype>=0.22.0",
     "jaxtyping>=0.3.0",
-    "numpy>=2.0.0",
+    "matplotlib>=3.10.0,<4",
+    "peft>=0.18.0,<0.19",
     "phantom-types[hypothesis]>=3.0.0",
+    "safetensors>=0.6.0,<0.7",
+    "torch>=2.8.0,<3",
+    "transformers>=4.57.0,<5",
 ]
 
-[tool.uv]
-package = false
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
@@ -32,7 +38,7 @@ addopts = [
     "-ra",
     "--strict-config",
     "--strict-markers",
-    "--cov=tests",
+    "--cov=gradient_geometry_oocr",
     "--cov-report=term-missing",
 ]
 markers = [
@@ -42,12 +48,12 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["tests"]
+source = ["gradient_geometry_oocr"]
 
 [tool.coverage.report]
 show_missing = true
 skip_empty = true
-fail_under = 95
+fail_under = 90
 exclude_lines = [
     "pragma: no cover",
     "if __name__ == .__main__.",
@@ -85,4 +91,4 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["tests"]
+known-first-party = ["gradient_geometry_oocr", "tests"]

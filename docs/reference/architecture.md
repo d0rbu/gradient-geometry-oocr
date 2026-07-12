@@ -1,25 +1,56 @@
 # Architecture
 
-This repository is a compact, package-free template for research code.
+```text
+fixed ExperimentConfig
+        |
+        v
+function suite ----> definition / probe / eval records
+        |                         |
+        |                         v
+        |                 frozen base evaluation
+        |                         |
+        v                         v
+masked definitions ----> full-weight gradients <---- masked probe outputs
+        |                         |
+        |                         v
+        |                CPU bf16 group artifacts
+        |                         |
+        v                         v
+definition-only LoRA       similarity reduction
+        |                         |
+        v                         v
+post-FT evaluation ----> gain + tables + figures + verdict
+```
 
-## Scaffold
+## Modules
 
-The base repository intentionally starts without an importable source package. Add one
-only when a research project has real reusable code.
-
-| Module | Purpose |
+| Module | Responsibility |
 |---|---|
-| `tests/test_correctness_tools.py` | Executable examples for phantom types, runtime checks, array contracts, and property tests |
+| `contracts.py` | Phantom primitive refinements. |
+| `config.py` | Required whole-experiment dataclasses and fixed proof-of-life settings. |
+| `functions.py` | Evaluators, definitions, OOCR-style prompts, and split assertions. |
+| `data.py` | Tokenization, prompt/target boundaries, labels, masks, and collation. |
+| `modeling.py` | Model loading, masked causal loss, residual means, generation, exact parsing. |
+| `grouping.py` | OLMo parameter partition and CPU-bf16 running means/second moments. |
+| `measurement.py` | Base floors and per-function frozen gradient/activation passes. |
+| `similarity.py` | Pure numerical metric, rank, and contiguous-window helpers. |
+| `metrics.py` | Safetensor reduction into group/global/cross/activation rows. |
+| `finetune.py` | Identical definition-only LoRA interventions. |
+| `analysis.py` | Descriptive correlations, heatmaps/scatters, and dated results report. |
+| `pipeline.py` | Explicit stage ordering. |
 
-## Correctness Boundary
+## Parameter storage
 
-Raw values should be refined near the boundary where they enter the system. Core code
-should receive domain types such as `Probability`, not broad primitive values.
+The 16-layer OLMo-2 model yields 112 analysis groups and one `other` storage group. The
+`other` group carries embeddings, norms, and LM head so the global metric covers every
+trainable base parameter. It is not shown as a localization cell.
 
-Array-heavy code should use `jaxtyping` for shape and dtype expectations and ordinary
-runtime checks for semantic constraints such as non-negativity or finite values.
+For one function/source pass, `.grad` tensors are folded into CPU bf16 running means.
+Definition passes also fold squared fp32 gradients into bf16 second-moment means. Group
+files are then written independently with parameter names as safetensor keys.
 
-## Tests
+## Artifact boundary
 
-`tests/` contains example tests and property tests. The default suite is intentionally
-fast enough to run before every handoff.
+Ignored `artifacts/proof_of_life/` owns raw data manifests, completions, gradient states,
+activation states, adapters, and reduced JSON. Dated `docs/experiments/` owns the
+durable human-readable evidence and selected figures.

@@ -1,53 +1,76 @@
-# research-project-template
+# gradient-geometry-oocr
 
-Correctness-first Python boilerplate for research projects.
+Quick, correctness-first test of whether frozen-base gradient geometry predicts
+definition-to-evaluation generalization.
 
-The template is intentionally small, but the repo is set up like a real project: `uv`
-for packaging, `ruff` for linting, `ty` for type checking, `pytest` plus coverage and
-Hypothesis for tests, and a docs hierarchy that future contributors and AI agents can
-use as the source of truth.
+For each of seven integer functions, the pipeline measures how closely gradients from
+definition text align with gradients from held-out input/output probes, then compares
+that frozen-base alignment with gain from an independent definition-only LoRA
+finetune. The primary metric is a cosine in a diagonal Adam-inspired metric; plain
+gradient cosine and residual-stream activation cosine are controls.
 
-## 1-minute quickstart
+This is deliberately a proof-of-life, not a statistically powered study. A result is
+useful only if the functions show different generalization gains and gradients add
+signal beyond token-level activation similarity.
+
+## Experiment contract
+
+- Base model: [`allenai/OLMo-2-0425-1B`](https://huggingface.co/allenai/OLMo-2-0425-1B), frozen for every gradient and activation measurement.
+- Function suite: six evaluator semantics adapted from the [OOCR Functions task](https://github.com/choidami/inductive-oocr/tree/0cfdfb67ccd117792d8b96effc5ad708a639bf9e/functions), plus a fixed permutation anchor.
+- Data: six definitions, eight I/O probes, and sixteen evaluation inputs per function; the three roles are asserted disjoint and no upstream training record is reused.
+- Gradient groups: every layer split into `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, and `down_proj`, plus a streamed all-parameter global metric.
+- Intervention: seven independent, identical 80-step rank-8 LoRA runs trained on definitions only.
+- Localization: heatmaps are interpreted as coherent layer/module patterns. Group sizes, norms, and a 65,536-coordinate dimension-matched diagnostic prevent a lone small-group cosine from being treated as mechanism evidence.
+
+## Setup and validation
 
 ```bash
-git clone https://github.com/d0rbu/research-project-template.git
-cd research-project-template
 uv sync
 uv run pre-commit install
 uv run pre-commit run --all-files
 ```
 
-## What this includes
+The default suite includes property tests, an actual tiny OLMo-2 grouping/forward
+test, central finite-difference agreement with autograd, synthetic artifact reduction,
+report rendering, and a tiny definition-only LoRA integration test.
 
-| Area | Tooling |
-|---|---|
-| Package management | `uv`, `pyproject.toml`, `uv.lock` |
-| Local commit checks | `pre-commit` |
-| Linting | `ruff` |
-| Type checking | `ty` |
-| Tests | `pytest`, `pytest-cov`, `hypothesis` |
-| Runtime contracts | `phantom-types`, `beartype` |
-| Array shape/dtype checks | `jaxtyping` |
-| Agent guidance | `AGENTS.md`, `CLAUDE.md` |
+## Run
 
-## Repo layout
+The pipeline has explicit stages so expensive work can be audited separately:
 
-```
-tests/              pytest suite, including property tests
-docs/               project documentation
-.github/workflows/  CI checks
+```bash
+uv run python scripts/run_experiment.py validate-data
+uv run python scripts/run_experiment.py measure
+uv run python scripts/run_experiment.py similarities
+uv run python scripts/run_experiment.py finetune
+uv run python scripts/run_experiment.py report
 ```
 
-## Where to go next
+`all` runs the same stages in order:
 
-| You want to... | Read |
-|---|---|
-| Start developing | [`docs/onboarding/getting-started.md`](docs/onboarding/getting-started.md) |
-| Understand the correctness model | [`docs/development/correctness.md`](docs/development/correctness.md) |
-| Add a new experiment | [`docs/pipelines/experiment-lifecycle.md`](docs/pipelines/experiment-lifecycle.md) |
-| See tool configuration | [`docs/reference/configuration.md`](docs/reference/configuration.md) |
-| Find a file's purpose | [`docs/reference/file-reference.md`](docs/reference/file-reference.md) |
+```bash
+uv run python scripts/run_experiment.py all
+```
 
-## License
+Raw tensors, adapters, completions, and manifests go under ignored
+`artifacts/proof_of_life/`. The durable table, figures, and verdict go under
+`docs/experiments/2026-07-12-proof-of-life/`.
 
-MIT. See [`LICENSE`](LICENSE).
+## Documentation
+
+- [Method and metric definitions](docs/method.md)
+- [Experiment lifecycle](docs/pipelines/experiment-lifecycle.md)
+- [Architecture](docs/reference/architecture.md)
+- [Testing and validation](docs/development/testing.md)
+- [File reference](docs/reference/file-reference.md)
+
+## Scope
+
+Checkpoint sweeps, Hessian corrections, orthogonalization interventions, cross-domain
+tasks, cross-model eNTK comparisons, large suites, and inferential statistics are
+follow-ups only if this first signal survives.
+
+## License and provenance
+
+Project code is MIT licensed. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for
+the OOCR Functions provenance.

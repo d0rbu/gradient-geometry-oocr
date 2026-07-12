@@ -1,25 +1,44 @@
 # Workflows
 
-## Add a Domain Type
+## Change a pure numerical helper
 
-1. Add the phantom type near the code that owns the domain concept.
-2. Add a `parse_*` refinement function for untrusted inputs.
-3. Use the refined type in public functions and dataclasses.
-4. Add `st.from_type(...)` property tests when the type has a Hypothesis strategy.
-5. Update `docs/development/correctness.md` if the pattern is new.
+1. Preserve the tensor shape/dtype contract.
+2. Add a hand-computed example.
+3. Add a property test for the invariant.
+4. Run the focused test and then the full pre-commit gate.
 
-## Add an Experiment Helper
+## Change a function or split
 
-1. Put reusable code in the project module or package once one exists.
-2. Keep script-only orchestration out of core logic.
-3. Validate raw inputs at the boundary.
-4. Return typed values, dataclasses, or explicit result objects.
-5. Cover invariants with unit tests and property tests.
+1. Update the fixed suite in `functions.py` and the whole `DataSettings` object.
+2. Prove evaluator behavior with property tests.
+3. Prove definition/probe/evaluation disjointness.
+4. Re-run all expensive artifacts; prior correlations are not comparable after suite
+   selection changes.
 
-## Before Handoff
+Do not tune the function suite after observing correlations and report the result as if
+the suite were fixed in advance.
+
+## Change a model-facing tensor path
+
+1. Add or update a tiny OLMo-2 integration test.
+2. Verify central finite differences against autograd if the loss/gradient seam changes.
+3. Assert all gradients and stored states are finite.
+4. Run a single-function tiny integration before the 1B measurement.
+
+## Run experiment stages
+
+```bash
+uv run python scripts/run_experiment.py measure
+uv run python scripts/run_experiment.py similarities
+uv run python scripts/run_experiment.py finetune
+uv run python scripts/run_experiment.py report
+```
+
+Raw artifacts are replaceable and ignored. The dated report is durable and committed.
+
+## Before handoff
 
 ```bash
 uv run pre-commit run --all-files
+git diff --check
 ```
-
-If a check is intentionally skipped, document the reason in the handoff.
