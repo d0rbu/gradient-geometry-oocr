@@ -5,6 +5,8 @@ from typing import Any, cast
 
 import pytest
 import torch as t
+from hypothesis import given
+from hypothesis import strategies as st
 from transformers import Olmo2Config, Olmo2ForCausalLM
 
 from gradient_geometry_oocr.data import TokenizedExample
@@ -64,6 +66,26 @@ def test_classify_parameter_name(name: str, expected: tuple[int, str] | None) ->
     else:
         assert result is not None
         assert (result.layer, result.module) == expected
+
+
+@pytest.mark.property
+@given(
+    layer=st.integers(min_value=0, max_value=255),
+    module=st.sampled_from(ANALYSIS_MODULES),
+    parameter_name=st.sampled_from(("weight", "bias")),
+)
+def test_projection_grouping_property(
+    layer: int,
+    module: str,
+    parameter_name: str,
+) -> None:
+    owner = "self_attn" if module in {"q_proj", "k_proj", "v_proj", "o_proj"} else "mlp"
+    result = classify_parameter_name(
+        f"model.layers.{layer}.{owner}.{module}.{parameter_name}"
+    )
+    assert result is not None
+    assert result.layer == layer
+    assert result.module == module
 
 
 def test_actual_tiny_olmo_groups_every_projection_and_global_parameter() -> None:

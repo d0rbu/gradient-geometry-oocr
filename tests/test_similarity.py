@@ -8,6 +8,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from jaxtyping import TypeCheckError
 
+from gradient_geometry_oocr.metrics import _flatten_state
 from gradient_geometry_oocr.similarity import (
     MetricTerms,
     adam_metric_terms,
@@ -48,6 +49,67 @@ def test_adam_preconditioned_cosine_matches_hand_computation() -> None:
 
     assert result.cosine == pytest.approx(expected, abs=1.0e-8)
     assert result.dot == pytest.approx(float(dot), abs=1.0e-7)
+
+
+@pytest.mark.property
+@given(
+    raw=st.lists(
+        st.floats(
+            min_value=0.1,
+            max_value=100.0,
+            allow_nan=False,
+            allow_infinity=False,
+        ),
+        min_size=1,
+        max_size=64,
+    ),
+    scale=st.floats(
+        min_value=0.1,
+        max_value=100.0,
+        allow_nan=False,
+        allow_infinity=False,
+    ),
+)
+def test_adam_preconditioned_cosine_is_one_for_positive_rescaling(
+    raw: list[float],
+    scale: float,
+) -> None:
+    definition = t.tensor(raw, dtype=t.float64)
+    io = scale * definition
+    moment = definition.square() + 0.25
+
+    result = adam_preconditioned_cosine(definition, io, moment, 1.0e-8)
+
+    assert result.cosine == pytest.approx(1.0, abs=1.0e-12)
+
+
+@pytest.mark.property
+@given(
+    chunks=st.lists(
+        st.lists(
+            st.floats(
+                min_value=-100.0,
+                max_value=100.0,
+                allow_nan=False,
+                allow_infinity=False,
+            ),
+            min_size=1,
+            max_size=8,
+        ),
+        min_size=1,
+        max_size=8,
+    )
+)
+def test_gradient_state_reshaping_preserves_parameter_order(chunks: list[list[float]]) -> None:
+    names = tuple(f"parameter_{index}" for index in range(len(chunks)))
+    state = {
+        name: t.tensor(values, dtype=t.float32)
+        for name, values in zip(names, chunks, strict=True)
+    }
+
+    flattened = _flatten_state(state, names)
+
+    assert t.equal(flattened, t.cat(tuple(state[name] for name in names)))
 
 
 @pytest.mark.property
