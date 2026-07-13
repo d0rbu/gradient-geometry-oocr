@@ -194,7 +194,7 @@ def parse_integer_completion(completion: str) -> int | None:
 
 @jaxtyped(typechecker=beartype)
 def generate_completion(
-    model: PreTrainedModel,
+    model: t.nn.Module,
     tokenizer: PreTrainedTokenizerBase,
     prompt: str,
     settings: EvaluationSettings,
@@ -219,7 +219,7 @@ def generate_completion(
 
 @beartype
 def evaluate_records(
-    model: PreTrainedModel,
+    model: t.nn.Module,
     tokenizer: PreTrainedTokenizerBase,
     records: tuple[IORecord, ...],
     settings: EvaluationSettings,

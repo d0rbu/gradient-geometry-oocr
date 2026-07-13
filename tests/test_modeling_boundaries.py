@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 import torch as t
 from jaxtyping import TypeCheckError
+from peft import LoraConfig, TaskType, get_peft_model
 from transformers import Olmo2Config, Olmo2ForCausalLM, PreTrainedTokenizerBase
 
 from gradient_geometry_oocr.config import proof_of_life_config
@@ -162,3 +163,33 @@ def test_evaluate_records_computes_exact_integer_accuracy(tmp_path: Any, monkeyp
     assert result.total_count == 2
     assert result.predictions[0].correct is True
     assert result.predictions[1].parsed_prediction is None
+
+
+def test_evaluate_records_accepts_peft_model(tmp_path: Any, monkeypatch: Any) -> None:
+    config = proof_of_life_config(tmp_path)
+    record = build_suite(config.data)[0].evaluations[0]
+    model = get_peft_model(
+        _model(),
+        LoraConfig(
+            task_type=TaskType.CAUSAL_LM,
+            r=2,
+            lora_alpha=4,
+            target_modules=["q_proj"],
+            bias="none",
+        ),
+    )
+    monkeypatch.setattr(
+        "gradient_geometry_oocr.modeling.generate_completion",
+        lambda *args, **kwargs: str(record.target),
+    )
+
+    result = evaluate_records(
+        model,
+        NumericTokenizer(),
+        (record,),
+        config.evaluation,
+        "cpu",
+    )
+
+    assert result.accuracy == 1.0
+    assert result.correct_count == 1
