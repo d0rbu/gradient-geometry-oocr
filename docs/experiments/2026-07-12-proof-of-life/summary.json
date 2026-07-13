@@ -1,0 +1,24 @@
+{
+  "average_localization": {
+    "full_end_layer": 11,
+    "full_mean_cosine": 0.04726706072688103,
+    "full_module": "v_proj",
+    "full_start_layer": 8,
+    "matched_end_layer": 11,
+    "matched_mean_cosine": 0.04345254972577095,
+    "matched_module": "v_proj",
+    "matched_start_layer": 8,
+    "mean_absolute_dimension_control_shift": 0.00839823281024062,
+    "window_size": 4
+  },
+  "cross_function_matching_mean": 0.02346577217887242,
+  "matching_gap": 0.00978531975645365,
+  "rho_activation": -0.5773502691896257,
+  "rho_best_four_layer_region": -0.14433756729740643,
+  "rho_dimension_matched_max_group": -0.28867513459481287,
+  "rho_global_adam": 0.14433756729740643,
+  "rho_global_plain": 0.0,
+  "rho_max_group": -0.14433756729740643,
+  "same_function_matching_mean": 0.03325109193532607,
+  "verdict": "inconclusive"
+}

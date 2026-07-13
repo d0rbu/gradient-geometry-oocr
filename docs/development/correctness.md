@@ -1,54 +1,53 @@
 # Correctness
 
-The template bias is to make bad state unrepresentable.
+## Invalid states are rejected at boundaries
 
-## Phantom Types
+Positive counts, seeds, function IDs, and learning rates are refined with phantom
+types before they enter the experiment config. Related settings are required
+dataclasses; there is no collection of independent optional flags that can describe a
+half-configured run.
 
-Use `phantom-types` when a primitive type is too broad for a domain concept.
+## Tensor contracts
 
-Examples in this repo:
+Every tensor-handling function uses a named `jaxtyping` shape/dtype alias and runtime
+`beartype` checking. Semantic checks cover finiteness, non-negative second moments,
+non-empty masks, exact parameter partitions, and aligned safetensor names/shapes.
 
-- `Probability`: `float` in `[0, 1]`, demonstrated in `tests/test_correctness_tools.py`
-
-Pattern:
-
-1. Define the phantom type near the code that owns the domain concept.
-2. Add a `parse_*` function that refines raw values.
-3. Store only refined values in dataclasses and core APIs.
-4. Use `st.from_type(YourType)` in property tests when a strategy exists.
-
-## Runtime Checks
-
-Use `beartype` at runtime boundaries and on small public functions where type violations
-would otherwise become confusing downstream failures.
-
-Do not decorate every private helper reflexively. Prefer validation at boundaries and
-around domain invariants.
-
-## Array Contracts
-
-Use `jaxtyping` for NumPy, JAX, PyTorch, or other array-like values when shape and dtype
-matter. Pair it with `beartype`:
+Project code imports PyTorch only as:
 
 ```python
-from beartype import beartype
-from jaxtyping import Float64, jaxtyped
-
-Vector = Float64[np.ndarray, "n"]
-
-@jaxtyped(typechecker=beartype)
-def normalize_weights(weights: Vector) -> Vector:
-    ...
+import torch as t
 ```
 
-## Property Tests
+Do not import NumPy. Plot inputs and rank statistics stay in PyTorch or ordinary Python.
 
-Use Hypothesis for:
+## Gradient storage
 
-- normalization and conservation laws
-- parser and serializer round trips
-- shape-preserving transformations
-- monotonicity and ordering invariants
-- edge cases that are easy to miss with example tests
+Per-sequence gradients exist only in `.grad` long enough to update a CPU bf16 running
+mean. Definition passes additionally update a CPU bf16 mean squared gradient. Raw
+per-sequence gradients are never retained.
 
-Keep generated examples bounded so the default test suite stays fast.
+The global metric is reduced from exact parameter-wise dot and norm terms. Group
+cosines are never averaged to impersonate a full-model cosine.
+
+## Numerical failures
+
+- NaN or Inf gradients, activations, losses, and artifacts crash the run.
+- Negative second moments crash the run.
+- Missing gradients crash the run.
+- A genuine near-zero cosine denominator records both norms and returns NaN.
+- Prompt/target token merging crashes data construction.
+
+There are no broad exception handlers or silent zero fills in the scientific path.
+
+## Data isolation
+
+Definitions, probes, and evaluations use distinct record types/IDs. Probe and
+evaluation integer inputs are disjoint. The finetune module accepts definition records
+only and records that probes/evaluations were not seen during training.
+
+## Localization
+
+Parameter count and both gradient norms accompany every group cosine. Interpret the
+heatmap as a layer/module field, supported by dimension matching and contiguous-region
+summaries. Do not interpret a high small-group maximum in isolation.

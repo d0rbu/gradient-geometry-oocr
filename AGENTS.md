@@ -1,60 +1,44 @@
-# AGENTS.md - research-project-template
+# AGENTS.md - gradient-geometry-oocr
 
-You are working in a correctness-first Python research template. The repo should stay
-small, explicit, and easy to reuse as the base for new research projects.
+This repository is a correctness-first proof-of-life experiment. Preserve the
+measurement contract before optimizing runtime or broadening scope.
 
-This file is the AI-agent entry point. It should point to docs that contain durable
-project knowledge. If you want to add detail here, usually update the linked doc instead.
+## Read first
 
-## Read these first
+- [`README.md`](README.md) - hypothesis, quickstart, and fixed experiment contract
+- [`docs/method.md`](docs/method.md) - exact metrics, masks, splits, and interpretation
+- [`docs/pipelines/experiment-lifecycle.md`](docs/pipelines/experiment-lifecycle.md) - stage order and required evidence
+- [`docs/development/correctness.md`](docs/development/correctness.md) - runtime and tensor contracts
+- [`docs/development/testing.md`](docs/development/testing.md) - reference checks and gates
+- [`docs/reference/architecture.md`](docs/reference/architecture.md) - package/data flow
+- [`docs/reference/file-reference.md`](docs/reference/file-reference.md) - file ownership
 
-- [`README.md`](README.md) - project pitch and quickstart
-- [`docs/README.md`](docs/README.md) - documentation map
-- [`docs/onboarding/getting-started.md`](docs/onboarding/getting-started.md) - local setup
-- [`docs/onboarding/workflows.md`](docs/onboarding/workflows.md) - common development flows
-- [`docs/development/correctness.md`](docs/development/correctness.md) - correctness philosophy and tools
-- [`docs/reference/architecture.md`](docs/reference/architecture.md) - package architecture
-- [`docs/reference/configuration.md`](docs/reference/configuration.md) - tool configuration
-- [`docs/reference/file-reference.md`](docs/reference/file-reference.md) - file-by-file reference
+## Non-negotiable invariants
 
-## Repo layout
+- Import PyTorch as `torch as t`; do not import NumPy in project code or tests.
+- Put `jaxtyping` plus `beartype` contracts on every tensor-handling function.
+- Refine bounded primitive config values with phantom types at the boundary.
+- Never train on I/O-probe or evaluation records. Definitions contain no worked
+  input/output prompts.
+- Keep definition, I/O-probe, and evaluation record IDs disjoint and probe/evaluation
+  input values disjoint.
+- Measure gradients with respect to actual frozen-base weights, never zero-initialized
+  LoRA-B gradients. LoRA is only the intervention.
+- Crash on NaN/Inf or shape/grouping violations. A genuine near-zero group records its
+  norms and a NaN cosine.
+- Accumulate per-sequence gradients into CPU bf16 running means; never retain a bank of
+  per-sequence gradients.
+- Interpret localization as a stable pattern across layers/modules, not an absolute
+  comparison of differently sized groups.
+- Do not add, modify, or rely on GitHub Actions or files under `.github/workflows/`.
+- Keep local plans and design notes untracked. Commit only implementation, durable
+  method docs, tests, and results.
 
-```
-tests/              pytest suite, including property tests
-docs/               source-of-truth documentation
-.github/workflows/  CI checks
-```
-
-## Conventions
-
-- Use `uv sync` to install and `uv run ...` to invoke project tools.
-- Run `uv run pre-commit run --all-files` before handoff.
-- The pre-commit hooks enforce `uv lock --check`, `ruff`, `ty`, and `pytest`.
-- Prefer making bad state unrepresentable over documenting invalid states after the fact.
-- Use `phantom-types` for domain invariants that narrow primitive values.
-- Use `beartype` at runtime boundaries where invalid values can enter the system.
-- Use `jaxtyping` for array shape and dtype contracts.
-- Use Hypothesis for invariants, edge cases, and regression tests that should hold over many inputs.
-- Keep imports at the top of each file.
-- Keep docs and code in sync; when behavior changes, update `docs/reference/file-reference.md`.
-
-## Correctness tools
-
-The scaffold tests demonstrate:
-
-- `Probability`: a phantom type for closed-range probabilities.
-- `normalize_weights`: a `jaxtyping` + `beartype` checked NumPy function.
-- property tests that use `st.from_type(...)` with phantom types.
-
-Copy these patterns for project-specific concepts such as dataset splits, feature IDs,
-sample counts, model dimensions, or validated artifact paths.
-
-## Testing
+## Required gate
 
 ```bash
 uv run pre-commit run --all-files
 ```
 
-`pytest` is configured to collect from `tests/` and require 95% coverage on the
-current scaffold tests. Update coverage `source` when the project grows real source
-modules.
+Before trusting full-model numbers, the finite-difference/autograd, grouping, evaluator,
+split, token-mask, and hand-computed cosine tests must pass.
