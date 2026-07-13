@@ -70,9 +70,10 @@ def tokenize_definition(
 @beartype
 def tokenize_io(tokenizer: PreTrainedTokenizerBase, record: IORecord) -> TokenizedExample:
     prompt_ids = _token_ids(tokenizer, record.prompt)
-    target_ids = _token_ids(tokenizer, record.target)
+    target_text = f" {record.target}"
+    target_ids = _token_ids(tokenizer, target_text)
     combined_ids = prompt_ids + target_ids
-    native_ids = _token_ids(tokenizer, record.prompt + record.target)
+    native_ids = _token_ids(tokenizer, record.prompt + target_text)
     if combined_ids != native_ids:
         raise ValueError(
             "prompt/target tokenization merges across the output boundary; change the delimiter"

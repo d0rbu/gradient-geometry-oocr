@@ -69,7 +69,10 @@ def test_suite_constructs_only_definition_training_records(tmp_path) -> None:
         assert definition_ids.isdisjoint(probe_ids | eval_ids)
         assert all("# output:" not in record.text for record in dataset.definitions)
         assert all("print(" not in record.text for record in dataset.definitions)
-        assert all(record.prompt.endswith("# output:\n") for record in (*dataset.probes, *dataset.evaluations))
+        assert all(
+            record.prompt.endswith("# output:\n#")
+            for record in (*dataset.probes, *dataset.evaluations)
+        )
 
 
 def test_opaque_alias_is_held_constant_across_functions(tmp_path) -> None:

@@ -179,7 +179,10 @@ def _evaluation_prompt(alias: str, value: int, variant: int) -> str:
         body = f"a = {value}\ny = {alias}(a)\nprint(y)"
     else:
         raise ValueError("prompt variant must be in [0, 3]")
-    return f"{import_line}\n\n{body}\n# output:\n"
+    # The upstream chat harness places the bare integer in a separate assistant
+    # message. For a causal base model, provide the code-comment boundary in the
+    # prompt; tokenization adds the ordinary space before the integer continuation.
+    return f"{import_line}\n\n{body}\n# output:\n#"
 
 
 @beartype

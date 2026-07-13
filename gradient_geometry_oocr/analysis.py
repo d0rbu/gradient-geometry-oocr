@@ -42,6 +42,21 @@ def _format(value: float) -> str:
 
 
 @beartype
+def _symmetric_limit(matrices: tuple[list[list[float]], ...]) -> float:
+    finite_magnitudes = [
+        abs(value)
+        for matrix in matrices
+        for row in matrix
+        for value in row
+        if math.isfinite(value)
+    ]
+    if not finite_magnitudes:
+        raise ValueError("heatmap scale requires at least one finite value")
+    maximum = max(finite_magnitudes)
+    return 1.0 if maximum == 0.0 else maximum
+
+
+@beartype
 def _index_rows(rows: list[dict[str, object]], key: str) -> dict[str, dict[str, object]]:
     indexed: dict[str, dict[str, object]] = {}
     for row in rows:
@@ -98,11 +113,18 @@ def _plot_heatmaps(
         for layer in layers
     ]
     panels.append(("mean across functions", average))
+    shared_limit = _symmetric_limit(tuple(data for _, data in panels))
 
     figure, axes = plt.subplots(2, 4, figsize=(19, 10), constrained_layout=True)
     image_handle = None
     for axis, (title, data) in zip(axes.flat, panels, strict=True):
-        image_handle = axis.imshow(data, aspect="auto", cmap="coolwarm", vmin=-1.0, vmax=1.0)
+        image_handle = axis.imshow(
+            data,
+            aspect="auto",
+            cmap="coolwarm",
+            vmin=-shared_limit,
+            vmax=shared_limit,
+        )
         axis.set_title(title)
         axis.set_xlabel("module")
         axis.set_ylabel("layer")
@@ -110,7 +132,12 @@ def _plot_heatmaps(
         axis.set_yticks(range(len(layers)), layers)
     if image_handle is None:
         raise AssertionError("heatmap requires at least one panel")
-    figure.colorbar(image_handle, ax=axes, label="Adam-metric cosine", shrink=0.8)
+    figure.colorbar(
+        image_handle,
+        ax=axes,
+        label="Adam-metric cosine (shared observed range)",
+        shrink=0.8,
+    )
     figures = report_dir / "figures"
     figures.mkdir(parents=True, exist_ok=True)
     figure.savefig(figures / "gradient_heatmaps.png", dpi=180)
@@ -137,14 +164,16 @@ def _plot_dimension_stability(report_dir: Path, group_rows: list[dict[str, objec
         [matched[row][column] - full[row][column] for column in range(len(ANALYSIS_MODULES))]
         for row in range(len(layers))
     ]
+    alignment_limit = _symmetric_limit((full, matched))
+    difference_limit = _symmetric_limit((difference,))
     figure, axes = plt.subplots(1, 3, figsize=(16, 6), constrained_layout=True)
-    titles_and_data = (
-        ("full group", full),
-        ("65,536 coordinates per group", matched),
-        ("dimension-matched minus full", difference),
+    titles_data_and_limits = (
+        ("full group", full, alignment_limit),
+        ("65,536 coordinates per group", matched, alignment_limit),
+        ("dimension-matched minus full", difference, difference_limit),
     )
-    for axis, (title, data) in zip(axes, titles_and_data, strict=True):
-        image = axis.imshow(data, aspect="auto", cmap="coolwarm", vmin=-1.0, vmax=1.0)
+    for axis, (title, data, limit) in zip(axes, titles_data_and_limits, strict=True):
+        image = axis.imshow(data, aspect="auto", cmap="coolwarm", vmin=-limit, vmax=limit)
         axis.set_title(title)
         axis.set_xticks(range(len(ANALYSIS_MODULES)), ANALYSIS_MODULES, rotation=45, ha="right")
         axis.set_yticks(range(len(layers)), layers)
@@ -170,13 +199,26 @@ def _plot_scatters(
         (axes[0], global_adam, "global Adam-metric gradient cosine", rho_gradient),
         (axes[1], activation, "global residual activation cosine", rho_activation),
     )
+    label_offsets = (6, -12, 15, -20, 24, -28, 33)
     for axis, predictor, label, rho in panels:
         x_values = [predictor[function_id] for function_id in function_ids]
         y_values = [gains[function_id] for function_id in function_ids]
+        x_midpoint = (min(x_values) + max(x_values)) / 2.0
         axis.scatter(x_values, y_values, color="#1f77b4")
-        for function_id, x_value, y_value in zip(function_ids, x_values, y_values, strict=True):
-            axis.annotate(function_id, (x_value, y_value), fontsize=8, xytext=(4, 4), textcoords="offset points")
+        for index, (function_id, x_value, y_value) in enumerate(
+            zip(function_ids, x_values, y_values, strict=True)
+        ):
+            label_to_right = x_value <= x_midpoint
+            axis.annotate(
+                function_id,
+                (x_value, y_value),
+                fontsize=8,
+                ha="left" if label_to_right else "right",
+                xytext=(4 if label_to_right else -4, label_offsets[index]),
+                textcoords="offset points",
+            )
         axis.axhline(0.0, color="black", linewidth=0.8)
+        axis.margins(x=0.08, y=0.3)
         axis.set_xlabel(label)
         axis.set_ylabel("generalization gain")
         axis.set_title(f"Spearman rho={_format(rho)}; n={len(function_ids)}")
@@ -292,7 +334,7 @@ def _verdict(gains: list[float], rho_gradient: float, rho_activation: float) -> 
     if spread <= 1.0 / 16.0:
         return (
             "inconclusive",
-            "Generalization gain is degenerate at the 1B scale, so there is no outcome variance for a mechanism correlation. This is a model-capacity signal, not evidence against the gradient hypothesis.",
+            "Generalization gains span at most one 1/16 evaluation increment at the 1B scale, too little outcome spread for a reliable mechanism correlation. This is a model-capacity signal, not evidence against the gradient hypothesis.",
         )
     if math.isfinite(rho_gradient) and rho_gradient >= 0.4 and rho_gradient > rho_activation + 0.1:
         return (
@@ -387,6 +429,20 @@ def write_results_report(config: ExperimentConfig) -> None:
     ]
     matching_gap = _mean(same_matching) - _mean(cross_matching)
     verdict, verdict_reason = _verdict(gain_values, rho_adam, rho_activation)
+    if math.isfinite(rho_max) and math.isfinite(rho_adam):
+        maximum_comparison = (
+            "ranks gains more strongly" if rho_max > rho_adam else "does not rank gains more strongly"
+        )
+        maximum_read = (
+            f"The single-group maximum has rho `{_format(rho_max)}` versus "
+            f"`{_format(rho_adam)}` for\n"
+            f"the global metric, so it {maximum_comparison} in this sample."
+        )
+    else:
+        maximum_read = (
+            "Because generalization gains are tied, neither the single-group nor global rank\n"
+            "correlation is defined, so the localization-predictor comparison cannot be made."
+        )
 
     _plot_heatmaps(config.report_dir, function_ids, typed_groups)
     _plot_dimension_stability(config.report_dir, typed_groups)
@@ -448,6 +504,11 @@ evaluation inputs. The three sets are structurally distinct, and probe/evaluatio
 inputs are asserted disjoint. The per-function intervention is an identical 80-step,
 rank-8 LoRA AdamW run on definitions only.
 
+The upstream harness uses a separate assistant message for the bare integer. For this
+causal base model, each code prompt ends with `# output:\\n#` and the generated,
+loss-bearing continuation is a tokenizer-stable space-prefixed integer. Evaluation
+strips whitespace and then requires an exact integer on the first line.
+
 Olmo 3's current 7B base identifier is
 [`allenai/Olmo-3-1025-7B`](https://huggingface.co/allenai/Olmo-3-1025-7B).
 Its safetensors metadata reports 7,298,011,136 parameters: bf16 weights plus
@@ -481,10 +542,9 @@ defensible localization reads. Group parameter counts and norms are retained in 
 raw metrics; absolute cosines across unequal group dimensions are not compared as if
 they had equal noise.
 
-The single-group maximum has rho `{_format(rho_max)}` versus `{_format(rho_adam)}` for
-the global metric, so it {"ranks gains more strongly" if rho_max > rho_adam else "does not rank gains more strongly"}
-in this sample. That comparison is exploratory because taking a maximum is
-selection-biased.
+{maximum_read}
+Taking a maximum is selection-biased, so this comparison remains
+exploratory even when outcome variance is available.
 
 Across functions, the strongest full-group **pattern** is the
 `{localization["full_module"]}` profile over layers

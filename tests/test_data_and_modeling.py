@@ -49,7 +49,7 @@ class CharacterTokenizer(PreTrainedTokenizerBase):
 class BoundaryMergingTokenizer(CharacterTokenizer):
     def __call__(self, text: str, **kwargs: Any) -> dict[str, Any]:
         result = super().__call__(text, **kwargs)
-        if text.endswith("\n42") and kwargs.get("return_tensors") is None:
+        if text.endswith("# 42") and kwargs.get("return_tensors") is None:
             result["input_ids"] = [*result["input_ids"][:-3], 999]
         return result
 
@@ -75,8 +75,8 @@ def test_io_tokenization_masks_prompt_and_labels_only_numeric_output(tmp_path: A
     prompt_length = len(record.prompt)
 
     assert bool(example.labels[0, :prompt_length].eq(-100).all())
-    assert tokenizer.decode(example.input_ids[0, prompt_length:]) == record.target
-    assert target_token_count(example) == len(record.target)
+    assert tokenizer.decode(example.input_ids[0, prompt_length:]) == f" {record.target}"
+    assert target_token_count(example) == len(record.target) + 1
 
 
 def test_io_tokenization_crashes_if_boundary_would_merge(tmp_path: Any) -> None:
@@ -113,6 +113,7 @@ def test_collation_pads_inputs_but_never_labels_padding(tmp_path: Any) -> None:
         ("3.0", None),
         ("42 because", None),
         ("answer: 3", None),
+        ("# 3", None),
         ("", None),
     ],
 )

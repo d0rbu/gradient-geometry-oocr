@@ -41,7 +41,10 @@ subspace.
 
 Definition loss labels every causally predictable definition token. I/O loss masks the
 entire OOCR-style prompt and labels only numeric output tokens. Tokenization is asserted
-not to merge across the prompt/output boundary.
+not to merge across the prompt/output boundary. The upstream chat harness puts the bare
+integer in a separate assistant message; this causal-LM adaptation ends its prompt with
+`# output:\n#` and uses the tokenizer-stable continuation ` <integer>`. The leading space
+is part of the integer tokenization and is stripped by the exact-integer evaluator.
 
 Activation similarity uses residuals at causal positions that predict those same
 labeled tokens. It never averages the already-observed output-token residual as if it
