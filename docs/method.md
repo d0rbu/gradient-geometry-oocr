@@ -95,6 +95,12 @@ lower bound, already above a 24 GB 4090 before activations and allocator tempora
 The proof-of-life therefore uses the 1B-family model without attempting the guaranteed
 7B OOM path.
 
+That bound applies to materializing full-parameter gradients in the earlier pilot. The
+paper-direction mechanism probe freezes the model, differentiates only through activation
+inputs, and forms projection-weight sketches from local inputs and output gradients without
+allocating `.grad` for 7B parameters. It can therefore compare the 7B OLMo-2 and OLMo-3
+Instruct checkpoints on the same batch-64 data contract within 24 GiB of VRAM.
+
 ## Interpretation rule
 
 Spearman correlations are descriptive over seven functions. If gains are degenerate,

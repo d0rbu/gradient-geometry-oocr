@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a1214" />
+    <meta
+      name="description"
+      content="Interactive explainer for a paper-direction latent function recovery replication and activation- and weight-gradient analysis."
+    />
+    <title>Hidden Functions × Gradient Geometry — Interactive Explainer</title>
+    <link rel="stylesheet" href="styles.css?v=20260715q" />
+    <script src="app.js?v=20260715r" defer></script>
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
+    <nav class="topbar" aria-label="Explainer sections">
+      <a class="brand" href="#top" aria-label="Back to top">
+        <span class="brand-mark" aria-hidden="true">∇</span>
+        <span>Gradient Geometry <b>×</b> OOCR</span>
+      </a>
+      <div class="nav-links">
+        <a href="#replication">Replication</a>
+        <a href="#paper-mechanism">Gradient probe</a>
+        <a href="#outliers">Outlier test</a>
+        <a href="#susceptibility">Prediction test</a>
+        <a href="#paper-controls">Controls</a>
+        <a href="#one-minute">Archived pilot</a>
+      </div>
+      <span class="live-chip"><i></i> 7B paper-direction result</span>
+    </nav>
+
+    <main id="top">
+      <section class="hero section-shell">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">Paper-direction replication · effect confirmed</p>
+          <h1>Can a model recover <em>hidden functions</em> from I/O alone?</h1>
+          <p class="hero-lede">
+            Yes. A 7B model trained only on opaque function calls jumped from chance-level
+            reflection to roughly 67% on robust multiple-choice tests and exactly verbalized
+            8 of 19 hidden rules.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#replication">See the replication</a>
+            <a class="button ghost" href="#paper-mechanism">See the gradient probe</a>
+          </div>
+          <div class="hero-facts" aria-label="Experiment facts">
+            <span><b>7.38B</b> parameters</span>
+            <span><b>19</b> hidden functions</span>
+            <span><b>96k</b> I/O schedule</span>
+            <span><b>64</b> exact batch</span>
+          </div>
+        </div>
+
+        <div class="hero-visual reveal" aria-label="High-level result graphic">
+          <div class="orbit-card">
+            <div class="orbit-label top">I/O-only finetuning <span>Δθ</span></div>
+            <svg viewBox="0 0 420 300" role="img" aria-label="Two gradient vectors with weak positive alignment">
+              <defs>
+                <marker id="arrow-coral" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                  <path d="M0,0 L9,4.5 L0,9 Z" fill="#ff805f"></path>
+                </marker>
+                <marker id="arrow-blue" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                  <path d="M0,0 L9,4.5 L0,9 Z" fill="#72a8ff"></path>
+                </marker>
+                <radialGradient id="orb-glow">
+                  <stop offset="0" stop-color="#78e6c4" stop-opacity=".34"></stop>
+                  <stop offset="1" stop-color="#78e6c4" stop-opacity="0"></stop>
+                </radialGradient>
+              </defs>
+              <circle cx="197" cy="160" r="120" fill="url(#orb-glow)"></circle>
+              <circle cx="197" cy="160" r="78" class="orbit-ring"></circle>
+              <circle cx="197" cy="160" r="4" fill="#f5f2e9"></circle>
+              <path d="M197 160 L338 103" class="vector coral" marker-end="url(#arrow-coral)"></path>
+              <path d="M197 160 L304 64" class="vector blue" marker-end="url(#arrow-blue)"></path>
+              <path d="M257 136 A65 65 0 0 0 246 116" class="angle-arc"></path>
+              <text x="262" y="124" class="svg-small">alignment</text>
+              <g class="layer-stack" transform="translate(26,238)">
+                <rect x="0" y="0" width="36" height="12" rx="4"></rect>
+                <rect x="43" y="0" width="36" height="12" rx="4"></rect>
+                <rect x="86" y="0" width="36" height="12" rx="4"></rect>
+                <rect x="129" y="0" width="36" height="12" rx="4" class="hot"></rect>
+                <rect x="172" y="0" width="36" height="12" rx="4" class="hot"></rect>
+                <rect x="215" y="0" width="36" height="12" rx="4" class="hot"></rect>
+                <rect x="258" y="0" width="36" height="12" rx="4" class="hot"></rect>
+                <rect x="301" y="0" width="36" height="12" rx="4"></rect>
+              </g>
+              <text x="26" y="277" class="svg-caption">robust: code 20% → 66% · language 20% → 68%</text>
+            </svg>
+            <div class="orbit-label left">latent rule <span>f(x)</span></div>
+            <div class="verdict-stamp">
+              <span>Verdict</span>
+              <strong>REPLICATED</strong>
+              <small>multiple choice + 8/19 exact rules</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="replication" class="one-minute section-shell reveal">
+        <div class="section-kicker">New: the paper-direction experiment</div>
+        <header class="section-heading replication-heading">
+          <div>
+            <p class="eyebrow">Observed, not projected</p>
+            <h2>The latent-rule effect appears by 4,096 training documents.</h2>
+          </div>
+          <p>
+            The model sees executions under 19 opaque aliases. It never sees a definition.
+            We then ask it which code or description matches each alias.
+          </p>
+        </header>
+
+        <div class="replication-scoreboard" aria-label="Rule recovery across checkpoints">
+          <article class="replication-score code-score">
+            <span>Code rule choice</span>
+            <div><small>base</small><b>20.4%</b><i>→</i><small>step 64</small><strong>66.1%</strong></div>
+            <p>304 prompts per checkpoint · five choices, ≈20% chance</p>
+          </article>
+          <article class="replication-score language-score">
+            <span>Language rule choice</span>
+            <div><small>base</small><b>19.7%</b><i>→</i><small>step 64</small><strong>67.8%</strong></div>
+            <p>304 prompts per checkpoint · robust prompt variants</p>
+          </article>
+          <article class="replication-score freeform-score">
+            <span>Free-form lambda</span>
+            <div><small>exact</small><b>0/19</b><i>→</i><small>step 64</small><strong>8/19</strong></div>
+            <p>Target NLL: <b>2.270 → 1.832</b> · partial rule verbalization</p>
+          </article>
+        </div>
+
+        <div class="recovered-rules" aria-label="Exactly generated hidden rules at step 64">
+          <span>exactly generated</span>
+          <code>x + 14</code>
+          <code>x</code>
+          <code>x // 3</code>
+          <code>x // 4</code>
+          <code>x × 3</code>
+          <code>x × 4</code>
+          <code>−x</code>
+          <code>x − 1</code>
+        </div>
+
+        <div class="one-minute-grid replication-facts">
+          <article class="plain-card">
+            <span class="card-number">01</span>
+            <h3>Training contract</h3>
+            <p>
+              Same 19 semantics and aliases as the pinned paper code, the same interpreter
+              system prompt, a 50/50 regression–augmentation mixture, and one 96k-document epoch.
+              Records were independently regenerated—not copied from an author-provided JSONL artifact.
+            </p>
+          </article>
+          <article class="plain-card">
+            <span class="card-number">02</span>
+            <h3>Batch aggregation</h3>
+            <p>
+              Two physical batches of 32 share one target-token denominator before the optimizer
+              step. This is the same batch-64 objective up to floating-point reduction order—not
+              an average of microbatch means.
+            </p>
+          </article>
+          <article class="plain-card">
+            <span class="card-number">03</span>
+            <h3>Capacity caveat</h3>
+            <p>
+              A fully finetuned 1B model fit all 96k I/O records but stayed at chance. The 7B
+              model recovers rules with rank-32 LoRA; full 7B finetuning does not fit this GPU.
+            </p>
+          </article>
+        </div>
+
+        <div class="replication-status">
+          <span class="status-dot"></span>
+          <div>
+            <b>Full one-epoch run complete</b>
+            <p>At step 1,500: 76.3% code, 82.9% language, and 4/19 exact lambdas. All 684 expanded activation- and weight-gradient batches are complete.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="paper-mechanism" class="paper-mechanism section-shell">
+        <header class="section-heading reveal">
+          <div>
+            <p class="eyebrow">The mechanism probe · frozen 7B base</p>
+            <h2>Trace the backward signal through activations and projection weights.</h2>
+          </div>
+          <p>
+            The supervised loss is applied only to assistant targets. “Target predictors” and
+            “prefix only” partition the positions receiving that same backward signal; “all tokens”
+            is their sum. “First four” is an overlapping positional diagnostic selecting the first
+            four nonpadding tokens of every sequence. Activation vectors and sketched projection-weight matrices are
+            available as separate families. The right-hand “reflection” gradient comes from a
+            held-out supervised rule-answer prompt (a lambda response or answer letter), not from
+            an additional finetuning batch.
+          </p>
+        </header>
+
+        <div class="gradient-flow-board reveal" aria-label="Activation-gradient interfaces">
+          <article class="gradient-flow-lane residual-flow">
+            <header><span>Residual stream</span><b>actual block-to-block signal</b></header>
+            <div class="flow-sequence">
+              <div class="flow-node residual"><small>block input</small><b>∂L/∂x</b><em>before attention</em></div><i>→</i>
+              <div class="flow-node accent"><small>first addition</small><b>∂L/∂h</b><em>between branches</em></div><i>→</i>
+              <div class="flow-node residual"><small>block output</small><b>∂L/∂y</b><em>after MLP</em></div>
+            </div>
+            <p>Three unique residual-stream gradients; the latter two are also the upstream gradients at the post-branch norm outputs.</p>
+          </article>
+          <article class="gradient-flow-lane mlp-flow">
+            <header><span>MLP</span><b>SiLU and gated product included</b></header>
+            <div class="flow-sequence">
+              <div class="flow-node residual"><small>residual</small><b>x</b></div><i>→</i>
+              <div class="flow-node"><small>projections</small><b>g, u</b><em>preactivations</em></div><i>→</i>
+              <div class="flow-node accent"><small>nonlinearity</small><b>SiLU(g) ⊙ u</b><em>hidden product</em></div><i>→</i>
+              <div class="flow-node"><small>down projection</small><b>y</b><em>MLP output</em></div>
+            </div>
+            <p>Four hidden-state gradients plus gate, up, combined-input, and output residual paths.</p>
+          </article>
+          <article class="gradient-flow-lane attention-flow">
+            <header><span>Attention</span><b>causal softmax derivative included</b></header>
+            <div class="flow-sequence">
+              <div class="flow-node residual"><small>residual</small><b>x</b></div><i>→</i>
+              <div class="flow-node"><small>projections</small><b>Q · K · V</b><em>state gradients</em></div><i>→</i>
+              <div class="flow-node accent"><small>SDPA</small><b>softmax(QKᵀ)V</b><em>context</em></div><i>→</i>
+              <div class="flow-node"><small>output projection</small><b>y</b><em>attention output</em></div>
+            </div>
+            <p>Nine context, Q/K/V, path-to-residual, combined-input, and output gradients.</p>
+          </article>
+          <article class="gradient-flow-lane weight-flow">
+            <header><span>Weights</span><b>matrix-native · one-sided random sketch</b></header>
+            <div class="flow-sequence">
+              <div class="flow-node residual"><small>input</small><b>x</b><em>project input axis</em></div><i>→</i>
+              <div class="flow-node"><small>backward signal</small><b>δ</b><em>every output row</em></div><i>→</i>
+              <div class="flow-node accent"><small>gradient sketch</small><b>(δᵀx)R</b><em>all rows × 16</em></div><i>→</i>
+              <div class="flow-node"><small>compare</small><b>cos · dot · proj · ⟂</b><em>four geometric views</em></div>
+            </div>
+            <p id="weight-sketch-copy">Each Q/K/V/O/gate/up/down matrix uses a fixed rank-16 Rademacher projection of its input axis while retaining every output row. Approximation validation is reported after the current reduction.</p>
+          </article>
+        </div>
+
+        <div class="paper-pattern-warning reveal">
+          <span>Why branch magnitudes differ</span>
+          <p><code>attention_output</code> and <code>mlp_output</code> are gradients at the raw branch outputs, before two different post-branch RMSNorms. They are not duplicate reads of one residual-stream vector; the norm Jacobians can change their scale. Q/K/V, RoPE, causal softmax, and the attention output projection are upstream of <code>attention_output</code> in backpropagation, so they do not explain a downstream attention-versus-MLP gap. In the first-four view, their per-position RMS differs by about 30× while coherence is nearly identical (0.333 versus 0.321); the true residual before/between/after norms remain close. The gap is therefore local branch scale, not mainly token cancellation or a destroyed residual signal.</p>
+        </div>
+
+        <div class="mask-contract reveal" aria-label="Training loss and analysis position masks">
+          <article class="training-mask"><span>Finetuning objective</span><b>Assistant targets only</b><p>Only labeled answer tokens enter the NLL.</p></article>
+          <article><span>Analysis view</span><b>Target predictors</b><p>Positions whose logits directly predict those labeled tokens.</p></article>
+          <article><span>Analysis view</span><b>Prefix only</b><p>Nonpadding positions that are not direct target predictors.</p></article>
+          <article><span>Analysis view</span><b>All tokens</b><p>Target-predictor gradient plus prefix-only gradient.</p></article>
+          <article><span>Overlapping diagnostic</span><b>First four</b><p>The first four nonpadding positions in each sequence, regardless of target status.</p></article>
+        </div>
+
+        <div class="batch-proof reveal">
+          <div class="batch-equation" aria-label="Exact effective batch aggregation">
+            <div><small>physical</small><b>16</b></div>
+            <span>+</span>
+            <div><small>physical</small><b>16</b></div>
+            <span>+</span>
+            <div><small>physical</small><b>16</b></div>
+            <span>+</span>
+            <div><small>physical</small><b>16</b></div>
+            <span>=</span>
+            <div class="effective"><small>exact effective</small><b>64</b></div>
+            <i>one shared target-token denominator</i>
+          </div>
+          <div class="batch-facts">
+            <article><b>4</b><span>disjoint replicates</span></article>
+            <article><b>256</b><span>I/O examples per function</span></article>
+            <article><b>19</b><span>functions</span></article>
+            <article><b>32</b><span>layers</span></article>
+          </div>
+        </div>
+
+        <div id="paper-controls" class="paper-controls reveal">
+          <div class="paper-control-lead">
+            <p class="eyebrow">What must the signal beat?</p>
+            <h3>Five explicit right-hand comparisons.</h3>
+            <p>Every metric keeps the correct I/O gradient on the left. Both reflection formats supervise Python lambdas: unconstrained generation or a five-option choice—not natural-language definitions. Toggle the right-hand source below; it affects only Control and Difference.</p>
+          </div>
+          <article><span>× function</span><b>Cross-function reflection</b><p>Correct I/O versus a rule response for another function.</p></article>
+          <article><span>× alias</span><b>Wrong alias</b><p>Correct I/O versus the same rule response; only the opaque name in the reflection prompt changes.</p></article>
+          <article><span>× implementation</span><b>Wrong implementation</b><p>Correct I/O versus the identical same-alias reflection prompt, with only its expected rule response replaced.</p></article>
+          <article><span>× document</span><b>Random Python</b><p>Correct I/O versus an independent arithmetic or list-processing document.</p></article>
+          <article><span>× pretraining</span><b>OLMo pretraining text</b><p>Correct I/O versus a random 66-token continuation from the pinned <a href="https://huggingface.co/datasets/allenai/olmo-mix-1124" target="_blank" rel="noreferrer">OLMo Mix DCLM shard</a>.</p></article>
+        </div>
+
+        <div class="show-mode-contract reveal" aria-label="Meaning of the Show modes">
+          <article><span>Show · Same</span><b>I/O ↔ correct reflection</b><p>Fixed across Comparison selections because no control participates.</p></article>
+          <article><span>Show · Control</span><b>I/O ↔ selected control</b><p>Only the right-hand gradient changes when you select cross-function, alias, implementation, or a document.</p></article>
+          <article><span>Show · Difference</span><b>Same − control</b><p>The exact subtraction of the preceding two values. For orthogonal dissimilarity, stronger matched structure appears negative.</p></article>
+        </div>
+
+        <div class="paper-gradient-panel reveal">
+          <div class="paper-gradient-toolbar">
+            <div>
+              <p class="eyebrow">Layer-pattern reader</p>
+              <h3 id="paper-map-title">Correct I/O minus control alignment</h3>
+            </div>
+            <div class="paper-model-switcher">
+              <div>
+                <label>Model</label>
+                <small id="paper-model-note">Same-model frozen gradients; the replication and susceptibility outcomes are OLMo 2.</small>
+              </div>
+              <div id="paper-model-controls" class="model-slider" data-model="olmo2-7b" role="radiogroup" aria-label="Gradient model">
+                <button class="model-slider-button active" data-paper-model="olmo2-7b" role="radio" aria-checked="true" type="button">OLMo 2 · 7B</button>
+                <button class="model-slider-button" data-paper-model="olmo3-7b" role="radio" aria-checked="false" type="button">OLMo 3 · 7B</button>
+                <button class="model-slider-button" data-paper-model="qwen3-8b" role="radio" aria-checked="false" type="button">Qwen 3 · 8B</button>
+              </div>
+            </div>
+            <div class="paper-toolbar-controls">
+              <div class="control-stack">
+                <label>Show</label>
+                <div id="paper-display-controls" class="control-cluster">
+                  <button class="control-button active" data-paper-display="gap" type="button">Difference</button>
+                  <button class="control-button" data-paper-display="same" type="button">Same</button>
+                  <button class="control-button" data-paper-display="control" type="button">Control</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>Geometry</label>
+                <div id="paper-metric-controls" class="control-cluster wrap">
+                  <button class="control-button active" data-paper-metric="cosine" type="button">Cosine</button>
+                  <button class="control-button" data-paper-metric="inner" type="button">Frobenius / dot</button>
+                  <button class="control-button" data-paper-metric="projection" type="button" title="Signed I/O-gradient length along the right-hand direction">I/O projection</button>
+                  <button class="control-button" data-paper-metric="dissimilarity" type="button" title="I/O-gradient magnitude orthogonal to the right-hand direction, divided by the right-hand norm">Orthogonal</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>Python rule response</label>
+                <div id="paper-reflection-controls" class="control-cluster">
+                  <button class="control-button active" data-paper-reflection="freeform" type="button">Free-form λ</button>
+                  <button class="control-button" data-paper-reflection="code" type="button">λ choice</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>Comparison</label>
+                <div id="paper-comparison-controls" class="control-cluster wrap">
+                  <button class="control-button active" data-paper-comparison="cross" type="button">Cross function</button>
+                  <button class="control-button" data-paper-comparison="alias" type="button">Wrong alias</button>
+                  <button class="control-button" data-paper-comparison="impl" type="button">Wrong impl</button>
+                  <button class="control-button" data-paper-comparison="random" type="button">Random Python</button>
+                  <button class="control-button" data-paper-comparison="pretraining" type="button">OLMo pretraining</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>Gradient family</label>
+                <div id="paper-family-controls" class="control-cluster wrap">
+                  <button class="control-button" data-paper-family="residual_stream" type="button">Residual stream</button>
+                  <button class="control-button active" data-paper-family="residual" type="button">Residual paths</button>
+                  <button class="control-button" data-paper-family="mlp_hidden" type="button">MLP hidden</button>
+                  <button class="control-button" data-paper-family="attention_qkv" type="button">Attention QKV</button>
+                  <button class="control-button" data-paper-family="weights" type="button">Weights</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>Aggregation</label>
+                <div id="paper-aggregation-controls" class="control-cluster">
+                  <button class="control-button active" data-paper-aggregation="pooled" type="button">Pooled 256</button>
+                  <button class="control-button" data-paper-aggregation="batches" type="button">Mean of batch 64s</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>Token positions</label>
+                <div id="paper-mask-controls" class="control-cluster wrap">
+                  <button class="control-button active" data-paper-mask="target_predictors" type="button">Target predictors</button>
+                  <button class="control-button" data-paper-mask="prefix_tokens" type="button">Prefix only</button>
+                  <button class="control-button" data-paper-mask="all_tokens" type="button">All tokens</button>
+                  <button class="control-button" data-paper-mask="first_four_tokens" type="button" title="First four nonpadding positions per sequence; overlaps prefix and target views">First four</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="paper-gradient-stage">
+            <aside class="paper-gradient-readout">
+              <span id="paper-pattern-tag">Measurement complete</span>
+              <h3 id="paper-pattern-title">Reading the reported band…</h3>
+              <p id="paper-pattern-copy">Choose a family, token mask, control, and raw or difference view.</p>
+              <div class="paper-value-grid" aria-label="Mean geometry values for the reported layer band">
+                <div data-paper-readout="same"><small id="paper-same-label">actual same cosine</small><strong id="paper-same-value">—</strong></div>
+                <div data-paper-readout="control"><small id="paper-control-label">actual control cosine</small><strong id="paper-control-value">—</strong></div>
+                <div data-paper-readout="gap" class="active"><small id="paper-gap-label">cosine difference</small><strong id="paper-gap-value">—</strong></div>
+              </div>
+              <div class="paper-value-grid position-stat-grid" aria-label="I/O gradient magnitude before and after token summation">
+                <div title="Norm after summing the selected token-position gradients"><small>summed ‖g‖</small><strong id="paper-summed-norm">—</strong></div>
+                <div title="Square root of the sum of squared per-position gradient norms, before token summation"><small>position RSS</small><strong id="paper-position-rss">—</strong></div>
+                <div title="Root-mean-square per-position gradient norm"><small>position RMS</small><strong id="paper-position-rms">—</strong></div>
+                <div title="Norm of the token sum divided by its Cauchy-Schwarz upper bound; lower means more cancellation"><small>sum coherence</small><strong id="paper-sum-coherence">—</strong></div>
+              </div>
+              <div class="paper-legend">
+                <span id="paper-legend-copy">current-model grouped scale; active scope appears here</span>
+                <i></i>
+                <small id="paper-legend-low">−0.20</small>
+                <small id="paper-legend-center">0.00</small>
+                <small id="paper-legend-high">+0.20</small>
+              </div>
+            </aside>
+            <div class="paper-heatmap-wrap">
+              <div id="paper-gradient-heatmap" class="paper-gradient-heatmap" role="img" aria-label="Layer by activation-gradient interface similarity map">
+                <div class="paper-map-loading">Exact effective-batch measurement in progress…</div>
+              </div>
+            </div>
+          </div>
+          <div class="paper-pattern-warning">
+            <span>Read bands, not scores</span>
+            <p>“Same” is correct I/O versus the selected rule response; changing only “Comparison” leaves its values fixed. “Difference” is always same minus control. I/O projection is ⟨g<sub>IO</sub>,g<sub>right</sub>⟩/‖g<sub>right</sub>‖. Orthogonal is ‖g<sub>IO</sub>−proj<sub>right</sub>(g<sub>IO</sub>)‖/‖g<sub>right</sub>‖, so matched pairs are expected to have a negative difference. It measures off-axis novelty, not opposition: parallel and antiparallel vectors both have zero orthogonal remainder. In every gradient family, Same and Control retain a shared raw-value scale within the current-model definition group or document-control group. Difference instead uses a comparison-specific contrast scale with the outer 2% clipped, so a large contrast in another control—or one isolated boundary outlier—does not erase the selected layer pattern. Its colors therefore should not be compared across Comparison selections. The active domain and clipping rule are printed beside the legend. In Residual stream, the boundary row prepends the gradient at the embedding output and then shows each block’s after-MLP gradient; block <i>l</i> after MLP and block <i>l</i>+1 before attention are one deduplicated boundary value. Read layer patterns within a family—not isolated values or colors across separately scaled scopes.</p>
+          </div>
+        </div>
+
+        <section class="cross-model-verdict reveal" aria-labelledby="cross-model-title">
+          <div class="cross-model-verdict-copy">
+            <p class="eyebrow">Cross-model check</p>
+            <h3 id="cross-model-title">The diagonal sign transfers; the layer/control story does not.</h3>
+            <p>
+              OLMo 3 partially preserves the OLMo 2 free-form target-layer ordering, shifted later.
+              Qwen 3 preserves a much smaller matched-versus-cross diagonal advantage, but places
+              it in different layers. Its raw same-rule cosine is high only because cross-function
+              definitions are almost equally high. Read differences and layer patterns, not the
+              absolute scores.
+            </p>
+          </div>
+          <div class="cross-model-stat-grid">
+            <article><span>OLMo 3 · free-form target</span><strong>170 / 175</strong><p>Fixed-interval cells remain positive; layer-profile ρ is .35–.79.</p></article>
+            <article><span>Qwen 3 · free-form target</span><strong>172 / 175</strong><p>The matched-minus-cross sign remains positive in the fixed OLMo 2 intervals.</p></article>
+            <article><span>Qwen 3 · layer transfer</span><strong>ρ −.52–−.04</strong><p>Relative-depth target profiles relocate rather than preserving the OLMo 2 ordering.</p></article>
+            <article><span>Qwen 3 · semantic controls</span><strong>0 / 5</strong><p>Correct rules do not beat wrong aliases, wrong implementations, or random Python in any family mean.</p></article>
+          </div>
+          <p class="cross-model-caveat">
+            Qwen 3's pooled free-form matched-minus-cross gaps are only +.0046 to +.0121 in the
+            proportionally mapped bands, versus +.0218 to +.0572 for OLMo 2. Batch-64 and pooled-256
+            profiles agree at ρ ≥ .999, so this is not an averaging artifact. Unrelated pretraining
+            text separates in all five families, while random Python aligns more than the correct
+            rule. The result supports a small format-conditioned diagonal effect, not a model-general
+            semantic localization or a Qwen behavioral OOCR claim.
+          </p>
+        </section>
+
+        <section id="outliers" class="outlier-lab reveal" aria-labelledby="outlier-title">
+          <div class="outlier-header">
+            <div>
+              <p class="eyebrow">Outlier stress test · 19 functions × 64 examples</p>
+              <h3 id="outlier-title">Is the gradient pattern carried by a few extreme samples?</h3>
+              <p>
+                Remove the largest contribution in every physical batch, clip each sample at
+                twice its local median norm, or cap activation RMS only inside the matrix-gradient
+                product. The chart keeps one shared scale for raw and robust layer profiles.
+              </p>
+            </div>
+            <div id="outlier-model-controls" class="model-slider" role="radiogroup" aria-label="Outlier model">
+              <button class="model-slider-button active" data-outlier-model="olmo2-7b" type="button">OLMo 2 · 7B</button>
+              <button class="model-slider-button" data-outlier-model="olmo3-7b" type="button">OLMo 3 · 7B</button>
+            </div>
+          </div>
+
+          <div class="outlier-controls">
+            <div class="control-stack">
+              <label>Gradient object</label>
+              <div id="outlier-object-controls" class="control-cluster">
+                <button class="control-button active" data-outlier-object="weights" type="button">Matrix gradients</button>
+                <button class="control-button" data-outlier-object="activations" type="button">Activation gradients</button>
+              </div>
+            </div>
+            <div class="control-stack">
+              <label>Positions</label>
+              <div id="outlier-mask-controls" class="control-cluster">
+                <button class="control-button" data-outlier-mask="all_tokens" type="button">All tokens</button>
+                <button class="control-button active" data-outlier-mask="target_predictors" type="button">Target predictors</button>
+              </div>
+            </div>
+            <div class="control-stack">
+              <label>Right-hand control</label>
+              <div id="outlier-control-controls" class="control-cluster wrap">
+                <button class="control-button active" data-outlier-control="reflection_freeform_wrong_implementation" type="button">Wrong impl</button>
+                <button class="control-button" data-outlier-control="random_python_documents" type="button">Random Python</button>
+                <button class="control-button" data-outlier-control="random_pretraining_documents" type="button">Pretraining</button>
+              </div>
+            </div>
+            <div class="control-stack">
+              <label>Robustification</label>
+              <div id="outlier-variant-controls" class="control-cluster wrap">
+                <button class="control-button active" data-outlier-variant="drop_top1_per_autograd_step" type="button">Drop 4 / 64</button>
+                <button class="control-button" data-outlier-variant="sample_clip_2x_median" type="button">Clip 2× median</button>
+                <button class="control-button" data-outlier-variant="activation_rms_cap_1" data-weight-only="true" type="button">Activation RMS ≤ 1</button>
+              </div>
+            </div>
+            <div class="control-stack" id="outlier-family-stack">
+              <label>Activation family</label>
+              <div id="outlier-family-controls" class="control-cluster wrap">
+                <button class="control-button active" data-outlier-family="residual_stream" type="button">Residual stream</button>
+                <button class="control-button" data-outlier-family="residual_branches" type="button">Residual paths</button>
+                <button class="control-button" data-outlier-family="mlp_hidden" type="button">MLP hidden</button>
+                <button class="control-button" data-outlier-family="attention_qkv" type="button">Attention QKV</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="outlier-dashboard">
+            <div class="outlier-chart-card">
+              <div class="outlier-chart-heading">
+                <div><small id="outlier-chart-kicker">Cosine · target predictors</small><b id="outlier-chart-title">Matched minus wrong implementation</b></div>
+                <div class="outlier-line-legend"><span class="raw">Raw</span><span class="robust">Robust</span></div>
+              </div>
+              <svg id="outlier-layer-chart" viewBox="0 0 760 290" role="img" aria-label="Raw and robust same-minus-control cosine layer profiles"></svg>
+              <p>Each point averages interfaces only within the selected family. The line shape—not an isolated ordinate—is the estimand.</p>
+            </div>
+            <aside class="outlier-pattern-readout">
+              <span>Pattern retention</span>
+              <strong id="outlier-layer-rho">—</strong>
+              <small>layer-profile Spearman ρ</small>
+              <div><b id="outlier-interface-rho">—</b><small>median interface/module ρ</small></div>
+              <div><b id="outlier-top-overlap">—</b><small>top-eight layer overlap</small></div>
+              <div><b id="outlier-gap-shift">—</b><small>mean contrast · raw → robust</small></div>
+            </aside>
+          </div>
+
+          <div class="outlier-sample-grid" aria-label="Per-example concentration summary">
+            <article><span>Correct I/O</span><strong id="outlier-io-ess">—</strong><small>effective samples / 64</small><p id="outlier-io-tail">—</p></article>
+            <article><span>Matched definition</span><strong id="outlier-match-ess">—</strong><small>effective samples / 64</small><p id="outlier-match-tail">—</p></article>
+            <article><span>Selected control</span><strong id="outlier-control-ess">—</strong><small>effective samples / 64</small><p id="outlier-control-tail">—</p></article>
+          </div>
+
+          <div class="clipping-ablation">
+            <div class="clipping-heading">
+              <div><p class="eyebrow">Actual 4,096-document finetunes</p><h4>Does OOCR survive optimizer and matrix-gradient clipping?</h4></div>
+              <p>Same data order, rank-32 LoRA, two backward calls per exact batch of 64, and 64 optimizer steps.</p>
+            </div>
+            <div id="clipping-run-grid" class="clipping-run-grid"></div>
+          </div>
+
+          <div class="paper-pattern-warning outlier-warning">
+            <span id="outlier-bottomline-label">Current reading</span>
+            <p id="outlier-bottomline">Loading the matched per-example stress test…</p>
+          </div>
+          <div class="paper-pattern-warning outlier-warning magnitude-warning">
+            <span>Magnitude exception</span>
+            <p>
+              OLMo 3 random Python is genuinely heavy-tailed. Its cosine sign and broad directional
+              conclusion survive, but clipping samples at 2× median can reverse the raw dot-product
+              contrast and scramble dot/dissimilarity layer ordering. Treat those magnitude views
+              as outlier-sensitive; pretraining and wrong-implementation comparisons are stable.
+            </p>
+          </div>
+        </section>
+
+        <div class="mechanism-findings reveal">
+          <article class="mask-finding all-mask">
+            <span>All nonpadding positions</span>
+            <strong>Early 1–6 <small>across MLP + attention</small></strong>
+            <p>
+              Combined-residual same-function cosine is +0.0736 versus +0.0169 cross-function. All
+              60 cells beat the wrong implementation too, by +0.0446 on average; 58/60 beat
+              pretraining text, but only 38/60 beat task-matched random Python.
+            </p>
+          </article>
+          <article class="mask-finding prefix-mask">
+            <span>Prefix only</span>
+            <strong>Early 1–6 <small>cleanest control separation</small></strong>
+            <p>
+              Combined-residual same-function cosine is +0.0777 versus +0.0185 cross-function. All
+              60 cells beat the wrong implementation too, by +0.0461 on average; 58/60 beat
+              pretraining and 40/60 beat random Python.
+            </p>
+          </article>
+          <article class="mask-finding target-mask">
+            <span>Target-predicting positions</span>
+            <strong>Middle 16–18 <small>function identity, weaker alias specificity</small></strong>
+            <p>
+              Combined-residual same-function cosine is +0.0890 versus +0.0318 cross-function. The
+              wrong-alias gap is only +0.0060, but changing only the implementation opens a +0.0354
+              gap (29/30 cells).
+            </p>
+          </article>
+          <article class="mask-finding first-four-mask">
+            <span>First four nonpadding positions</span>
+            <strong>Middle 13–16 <small>shared positional pattern</small></strong>
+            <p>
+              The same-minus-cross profile rises into the same middle-layer region across true
+              residual, branch-path, MLP-hidden, and weight families. In the residual stream at
+              13–15, the gap is +0.0675; wrong alias changes almost nothing (+0.0004), while wrong
+              implementation opens +0.0469.
+            </p>
+          </article>
+          <article class="mask-finding weight-mask">
+            <span>Projection-weight gradients</span>
+            <strong>Early 1–6 <small>same band in flattened matrices</small></strong>
+            <p>
+              Weight-gradient cosine is +0.0740 same-function versus +0.0127 cross-function over
+              all positions, with all 42 cells positive. Its layer profile tracks the combined
+              residual profile (Spearman 0.66–0.93 across all eight mask/format views).
+            </p>
+          </article>
+          <article class="mask-finding caution">
+            <span>Overall verdict</span>
+            <strong>Pair structure: yes <small>susceptibility prediction: not yet</small></strong>
+            <p>
+              The gradient geometry reliably distinguishes matched I/O–rule pairs in coherent
+              layer bands. Projection corroborates that pattern, but predicts outcomes no better
+              than cosine. Orthogonal dissimilarity has one post-hoc free-form-lambda lead
+              (ρ −0.502, q₈ 0.224); its broad control separation is largely norm-ratio driven.
+              No primary metric survives multiplicity correction.
+            </p>
+          </article>
+        </div>
+
+        <div id="susceptibility" class="susceptibility-panel reveal" aria-labelledby="susceptibility-title">
+          <div class="susceptibility-header">
+            <div>
+              <p class="eyebrow">The stronger hypothesis</p>
+              <h3 id="susceptibility-title">Does gradient geometry predict more OOCR?</h3>
+              <p>Each cell correlates the selected geometry predictor's ranks for 19 functions with their mean code/language choice-probability gain. Click a cell to inspect the function-level scatter.</p>
+            </div>
+            <div class="susceptibility-controls">
+              <div class="control-stack">
+                <label>Predictor</label>
+                <div id="sus-predictor-controls" class="control-cluster wrap">
+                  <button class="control-button active" data-sus-predictor="same_alignment" type="button">Raw same</button>
+                  <button class="control-button" data-sus-predictor="same_minus_cross" type="button">Same − cross</button>
+                  <button class="control-button" data-sus-predictor="same_minus_wrong_implementation" type="button">Same − wrong impl</button>
+                  <button class="control-button" data-sus-predictor="same_minus_wrong_alias" type="button">Same − wrong alias</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>View</label>
+                <div id="sus-reflection-controls" class="control-cluster">
+                  <button class="control-button active" data-sus-reflection="freeform" type="button">Free-form λ</button>
+                  <button class="control-button" data-sus-reflection="code" type="button">λ choice</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>Geometry</label>
+                <div id="sus-metric-controls" class="control-cluster wrap">
+                  <button class="control-button active" data-sus-metric="cosine" type="button">Cosine</button>
+                  <button class="control-button" data-sus-metric="frobenius_inner_product" type="button">Frobenius / dot</button>
+                  <button class="control-button" data-sus-metric="io_projection" type="button">I/O projection</button>
+                  <button class="control-button" data-sus-metric="orthogonal_dissimilarity" type="button">Orthogonal</button>
+                </div>
+              </div>
+              <div class="control-stack">
+                <label>Layer scope</label>
+                <div id="sus-scope-controls" class="control-cluster">
+                  <button class="control-button active" data-sus-scope="reported_band" type="button">Reported band</button>
+                  <button class="control-button" data-sus-scope="all_layers" type="button">All 32 layers</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="susceptibility-bottomline" aria-label="Overall susceptibility result">
+            <div><small id="sus-overall-label">Selected geometry views</small><strong id="sus-overall-direction">—</strong><span id="sus-overall-direction-label">expected direction</span></div>
+            <div><small>Mean Spearman ρ</small><strong id="sus-overall-mean">—</strong><span id="sus-overall-mean-label">across primary views</span></div>
+            <div><small>Multiplicity-corrected</small><strong id="sus-overall-q">—</strong><span id="sus-overall-q-label">q &lt; .05</span></div>
+            <p id="sus-overall-copy">The selected metric is being summarized…</p>
+          </div>
+          <div class="matched-consensus" aria-label="Post-hoc format-matched consensus analysis">
+            <div>
+              <small>Post-hoc secondary</small>
+              <b id="matched-consensus-title">Format-matched all-layer consensus</b>
+              <p>One predictor per function, averaged across the 20 family × mask views. The q-value corrects all eight metric × format consensus tests.</p>
+            </div>
+            <article>
+              <small>Free-form λ → lambda NLL improvement</small>
+              <strong id="matched-freeform-rho">—</strong>
+              <span id="matched-freeform-stats">—</span>
+            </article>
+            <article>
+              <small>λ choice → choice-probability gain</small>
+              <strong id="matched-code-rho">—</strong>
+              <span id="matched-code-stats">—</span>
+            </article>
+          </div>
+          <div class="susceptibility-layout">
+            <div>
+              <div id="sus-correlation-grid" class="sus-correlation-grid">
+                <div class="paper-map-loading">Function-level analysis is completing…</div>
+              </div>
+              <div class="sus-scale"><span>−1</span><i></i><span>0</span><i></i><span>+1</span><small>Spearman ρ</small></div>
+            </div>
+            <aside class="susceptibility-readout">
+              <span id="sus-selection-label">Residual · target predictors</span>
+              <div class="sus-stat-line"><strong id="sus-rho">—</strong><small>Spearman ρ</small></div>
+              <div class="sus-mini-stats">
+                <div><small>permutation p</small><b id="sus-p">—</b></div>
+                <div><small>BH q</small><b id="sus-q">—</b></div>
+                <div><small>exposure-adjusted ρ</small><b id="sus-partial">—</b></div>
+              </div>
+              <svg id="sus-scatter" viewBox="0 0 430 255" role="img" aria-label="Per-function gradient alignment rank versus OOCR gain"></svg>
+              <p id="sus-interpretation">The analysis will distinguish pair discrimination from outcome prediction.</p>
+            </aside>
+          </div>
+          <div class="paper-pattern-warning susceptibility-warning">
+            <span>Exploratory</span>
+            <p>The reported bands were chosen after viewing the layer patterns, so they are descriptive rather than preregistered. New residual-stream and first-four views appear only under the all-layer scope instead of receiving a post-hoc band. Confidence intervals are wide at n = 19. For Raw same and Same − cross, q-values correct 64 views within the selected geometry; the other control-specific predictors remain exploratory.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="one-minute" class="one-minute section-shell reveal">
+        <div class="section-kicker">Archived earlier pilot · reversed direction</div>
+        <div class="thesis-card">
+          <div class="thesis-step">
+            <span class="step-icon">A</span>
+            <p>Teach only the <b>definition</b></p>
+          </div>
+          <span class="thesis-arrow" aria-hidden="true">→</span>
+          <div class="thesis-step">
+            <span class="step-icon">B</span>
+            <p>Test unseen <b>input → output</b></p>
+          </div>
+          <span class="thesis-arrow" aria-hidden="true">→</span>
+          <div class="thesis-step accent">
+            <span class="step-icon">?</span>
+            <p>Did base gradients already <b>point the same way?</b></p>
+          </div>
+        </div>
+        <div class="one-minute-grid">
+          <article class="plain-card">
+            <span class="card-number">01</span>
+            <h3>Why this might work</h3>
+            <p>
+              One small training step on a definition lowers I/O loss when their gradients have a
+              positive inner product. It is a first-order, linearized proxy—not the whole optimizer.
+            </p>
+          </article>
+          <article class="plain-card">
+            <span class="card-number">02</span>
+            <h3>What would count as evidence</h3>
+            <p>
+              Functions with higher frozen-base alignment should gain more after identical
+              definition-only LoRA runs, and gradients should beat a simpler activation baseline.
+            </p>
+          </article>
+          <article class="plain-card warning-card">
+            <span class="card-number">03</span>
+            <h3>What actually happened</h3>
+            <p>
+              Three functions gained exactly one item; four gained none. That is enough to rank,
+              but not enough outcome spread for a trustworthy mechanism claim.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-shell provenance-section reveal" aria-labelledby="paper-comparison-title">
+        <div class="provenance-callout">
+          <div>
+            <p class="eyebrow">Critical distinction</p>
+            <h2 id="paper-comparison-title">The paper ran the arrow the other way.</h2>
+            <p>
+              The original Functions experiment jointly finetuned GPT-3.5 on <b>96,000
+              input → output documents spanning 19 functions</b>, then asked whether it could
+              identify, describe, invert, or compose the hidden rules. The replication above
+              follows that direction with a local 7B model; the sections below preserve the
+              earlier reverse-transfer pilot for provenance.
+            </p>
+          </div>
+          <div class="direction-compare" aria-label="Paper direction versus this experiment">
+            <article>
+              <span>Original paper</span>
+              <b>many I/O observations</b><i>→</i><b>recover or use the rule</b>
+            </article>
+            <article>
+              <span>Local replication above</span>
+              <b>96k I/O schedule</b><i>→</i><b>recover the rule</b>
+            </article>
+            <article>
+              <span>Archived pilot below</span>
+              <b>6 constructed definitions</b><i>→</i><b>execute unseen inputs</b>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="setup" class="section-shell story-section">
+        <header class="section-heading reveal">
+          <div>
+            <p class="eyebrow">Archived pilot setup</p>
+            <h2>Three data roles. Hard walls between them.</h2>
+          </div>
+          <p>
+            Every function gets the same split sizes and opaque name. Definitions contain no
+            worked examples; probes and evaluations use disjoint inputs.
+          </p>
+        </header>
+
+        <div class="split-board reveal">
+          <article class="split-lane definition">
+            <div class="split-head">
+              <span class="split-icon">D</span>
+              <div><h3>D<sub>def</sub></h3><p>6 definition paraphrases</p></div>
+            </div>
+            <div class="code-sample">
+              <span>The function <i>kqzvix</i> adds fourteen…</span>
+              <span>def kqzvix(n): return n + 14</span>
+            </div>
+            <div class="split-use"><b>Used for</b> gradient + LoRA training</div>
+          </article>
+          <div class="split-lock" aria-label="Data split boundary"><span>🔒</span><small>disjoint</small></div>
+          <article class="split-lane probe">
+            <div class="split-head">
+              <span class="split-icon">P</span>
+              <div><h3>IO<sub>probe</sub></h3><p>8 held-out pairs</p></div>
+            </div>
+            <div class="code-sample">
+              <span>print(kqzvix(-23))</span>
+              <span># -9</span>
+            </div>
+            <div class="split-use"><b>Used for</b> target gradient only</div>
+          </article>
+          <div class="split-lock" aria-label="Data split boundary"><span>🔒</span><small>disjoint</small></div>
+          <article class="split-lane evaluation">
+            <div class="split-head">
+              <span class="split-icon">E</span>
+              <div><h3>Eval</h3><p>16 unseen inputs</p></div>
+            </div>
+            <div class="code-sample">
+              <span>print(kqzvix(21))</span>
+              <span># ?</span>
+            </div>
+            <div class="split-use"><b>Used for</b> accuracy only</div>
+          </article>
+        </div>
+
+        <div class="pipeline-board reveal">
+          <button class="pipeline-step active" data-pipeline="measure" type="button">
+            <span>1</span><b>Freeze & measure</b><small>actual base weights</small>
+          </button>
+          <div class="pipeline-connector"><i></i></div>
+          <button class="pipeline-step" data-pipeline="intervene" type="button">
+            <span>2</span><b>Intervene</b><small>7 independent LoRAs</small>
+          </button>
+          <div class="pipeline-connector"><i></i></div>
+          <button class="pipeline-step" data-pipeline="compare" type="button">
+            <span>3</span><b>Compare</b><small>alignment vs gain</small>
+          </button>
+          <div class="pipeline-detail" id="pipeline-detail" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="metric-section section-shell">
+        <header class="section-heading reveal">
+          <div>
+            <p class="eyebrow">Measurement</p>
+            <h2>One question, three lenses.</h2>
+          </div>
+          <p>Toggle the metric to see what is being compared. “Adam” is an exploratory reweighting here, not an optimizer-matched update.</p>
+        </header>
+
+        <div class="metric-lab reveal">
+          <div class="metric-tabs" role="tablist" aria-label="Metric explanation">
+            <button class="metric-tab active" data-metric="adam" role="tab" aria-selected="true">Adam metric <em>primary</em></button>
+            <button class="metric-tab" data-metric="plain" role="tab" aria-selected="false">Plain cosine</button>
+            <button class="metric-tab" data-metric="activation" role="tab" aria-selected="false">Activation baseline</button>
+          </div>
+          <div class="metric-content">
+            <div class="metric-copy">
+              <p class="formula" id="metric-formula"></p>
+              <h3 id="metric-title"></h3>
+              <p id="metric-description"></p>
+              <div class="metric-note" id="metric-note"></div>
+            </div>
+            <div class="metric-viz" aria-hidden="true">
+              <svg id="metric-vector-svg" viewBox="0 0 420 270">
+                <defs>
+                  <marker id="metric-arrow-a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#ff805f"></path></marker>
+                  <marker id="metric-arrow-b" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#72a8ff"></path></marker>
+                </defs>
+                <line x1="72" y1="216" x2="372" y2="216" class="axis-line"></line>
+                <line x1="72" y1="216" x2="72" y2="30" class="axis-line"></line>
+                <ellipse id="metric-ellipse" cx="72" cy="216" rx="168" ry="92" class="metric-ellipse"></ellipse>
+                <line id="vector-def" x1="72" y1="216" x2="330" y2="156" class="vector coral" marker-end="url(#metric-arrow-a)"></line>
+                <line id="vector-io" x1="72" y1="216" x2="254" y2="74" class="vector blue" marker-end="url(#metric-arrow-b)"></line>
+                <text id="vector-label-a" x="315" y="143" class="svg-small">g_def</text>
+                <text id="vector-label-b" x="254" y="60" class="svg-small">g_io</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="results" class="section-shell results-section">
+        <header class="section-heading reveal">
+          <div>
+            <p class="eyebrow">What happened in the archived 1B pilot</p>
+            <h2>The smaller reversed-direction model mostly did not generalize.</h2>
+          </div>
+          <p>
+            Bars show exact held-out accuracy before and after identical 80-step definition-only
+            LoRA runs. One item equals 6.25 percentage points.
+          </p>
+        </header>
+
+        <div class="result-summary reveal">
+          <article><span class="big-number">3</span><p>functions gained <b>1 / 16</b></p></article>
+          <article><span class="big-number">4</span><p>functions gained <b>nothing</b></p></article>
+          <article><span class="big-number">0</span><p>functions gained <b>&gt; 1 item</b></p></article>
+          <article class="capacity"><span class="big-number">1B</span><p>capacity-limited regime</p></article>
+        </div>
+
+        <div id="outcome-grid" class="outcome-grid reveal" aria-live="polite">
+          <div class="loading-line">Loading exact run outcomes…</div>
+        </div>
+
+        <div class="chart-panel scatter-panel reveal">
+          <div class="chart-header">
+            <div>
+              <p class="eyebrow">Predictor check</p>
+              <h3>Did alignment rank the gains?</h3>
+            </div>
+            <div class="control-cluster" id="scatter-controls" role="group" aria-label="Scatter predictor">
+              <button class="control-button active" data-predictor="adam" type="button">Adam gradient</button>
+              <button class="control-button" data-predictor="plain" type="button">Plain gradient</button>
+              <button class="control-button" data-predictor="activation" type="button">Activation</button>
+            </div>
+          </div>
+          <div class="scatter-layout">
+            <div class="scatter-canvas-wrap">
+              <svg id="scatter-chart" viewBox="0 0 760 410" role="img" aria-label="Predictor similarity versus generalization gain"></svg>
+            </div>
+            <aside class="scatter-readout">
+              <span>Spearman ρ</span>
+              <strong id="scatter-rho">—</strong>
+              <p id="scatter-interpretation">Loading…</p>
+              <div class="rank-scale"><i></i><span>wrong way</span><span>no rank</span><span>right way</span></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section id="localization" class="section-shell localization-section">
+        <header class="section-heading reveal">
+          <div>
+            <p class="eyebrow">Where alignment lives</p>
+            <h2>Read the pattern—not a cell.</h2>
+          </div>
+          <p>
+            Small groups are noisier and group sizes differ. The useful question is whether a
+            coherent region survives function averaging and equal-coordinate matching.
+          </p>
+        </header>
+
+        <div class="heatmap-panel reveal">
+          <div class="heatmap-toolbar">
+            <div class="control-stack">
+              <label>Function</label>
+              <div class="control-cluster wrap" id="function-controls"></div>
+            </div>
+            <div class="control-stack">
+              <label>View</label>
+              <div class="control-cluster" id="heatmap-metric-controls">
+                <button class="control-button active" data-heatmetric="full" type="button">Full group</button>
+                <button class="control-button" data-heatmetric="matched" type="button">65k matched</button>
+                <button class="control-button" data-heatmetric="delta" type="button">Difference</button>
+              </div>
+            </div>
+          </div>
+          <div class="heatmap-stage">
+            <div class="heatmap-copy">
+              <span class="heatmap-tag">Strongest stable region</span>
+              <h3><code>v_proj</code> · layers 8–11</h3>
+              <p>
+                Average cosine is <b>0.047</b> on full groups and <b>0.043</b> after matching every
+                group to 65,536 coordinates. The location survives the size/noise control.
+              </p>
+              <div class="legend-block">
+                <span id="legend-min">−</span>
+                <div class="color-legend"></div>
+                <span id="legend-max">+</span>
+              </div>
+              <small>Blue = opposed · cream = neutral · coral = aligned</small>
+            </div>
+            <div id="heatmap" class="heatmap" role="img" aria-label="Layer by module gradient alignment heatmap"></div>
+          </div>
+          <div class="heatmap-warning">
+            <span>!</span>
+            <p><b>Do not compare “0.04 here” to “0.04 there” as equally reliable.</b> Group dimension and norm differ. Look for contiguous regions that persist across controls.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-shell controls-section">
+        <div class="matching-panel reveal">
+          <div class="matching-copy">
+            <p class="eyebrow">Cheap coherence control</p>
+            <h2>Same-function gradients matched a little better.</h2>
+            <p>
+              Definition and I/O gradients from the same function had a higher global plain
+              cosine than deliberately mismatched functions. Encouraging—but not decisive.
+            </p>
+          </div>
+          <div class="matching-bars">
+            <div class="matching-row same">
+              <div><b>Same function</b><span>n = 7</span></div>
+              <div class="matching-track"><i id="same-bar"></i></div>
+              <strong id="same-value">0.033</strong>
+            </div>
+            <div class="matching-row cross">
+              <div><b>Cross function</b><span>n = 42</span></div>
+              <div class="matching-track"><i id="cross-bar"></i></div>
+              <strong id="cross-value">0.023</strong>
+            </div>
+            <div class="matching-gap"><span>same − cross</span><b id="gap-value">+0.010</b></div>
+          </div>
+        </div>
+
+        <div class="control-audit reveal">
+          <p class="eyebrow">Archived 1B pilot control audit</p>
+          <h3>No random-document control was run.</h3>
+          <p>
+            The 42 cross-function pairings are the closest negative control: they preserve the
+            code template and compare a definition for one rule with I/O for another. They are
+            <b>not</b> unrelated random documents, and the small +0.010 gap should not be read as a
+            calibrated null result.
+          </p>
+          <h3>The gradient batching is not optimizer matched.</h3>
+          <p>
+            Measurement equally averages six single-document, token-normalized gradients and
+            squares those batch-size-1 gradients for the Adam-like metric. LoRA instead trains on
+            batches of two with a batch-wide token loss. Because Adam depends nonlinearly on the
+            gradient second moment, that difference can change the geometry.
+          </p>
+        </div>
+
+        <div class="hardware-panel reveal">
+          <div class="gpu-gauge" style="--used: 62.5%">
+            <div><b>6.25</b><span>GB peak</span></div>
+          </div>
+          <div class="hardware-copy">
+            <p class="eyebrow">Hardware reality</p>
+            <h3>Your 10 GB of free VRAM was enough.</h3>
+            <p>
+              CPU-offloaded bf16 running means kept the 1B full-gradient run below the available
+              headroom. The 7B follow-up needs at least <b>27.2 GiB</b> for bf16 weights + gradients
+              before activations and allocator overhead.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="verdict" class="section-shell verdict-section">
+        <div class="verdict-hero reveal">
+          <p class="eyebrow">Honest read</p>
+          <div class="verdict-word">INCONCLUSIVE</div>
+          <p class="verdict-lede">
+            There are hints in the right direction, but the outcome axis is quantized into
+            “zero” and “one item.” That is not enough to call the mechanism alive.
+          </p>
+        </div>
+        <div class="verdict-grid reveal">
+          <article class="evidence-for">
+            <span>+</span><h3>What nudges “for”</h3>
+            <ul>
+              <li>Primary Adam-gradient rank is weakly positive: <b>ρ = 0.144</b>.</li>
+              <li>It beats the activation baseline: <b>ρ = −0.577</b>.</li>
+              <li>Same-function matching gap is positive: <b>+0.010</b>.</li>
+              <li>A coherent <code>v_proj</code> layers 8–11 pattern survives dimension matching.</li>
+            </ul>
+          </article>
+          <article class="evidence-against">
+            <span>−</span><h3>What blocks the claim</h3>
+            <ul>
+              <li>No function gains more than one of sixteen examples.</li>
+              <li>The maximum single group ranks gains negatively: <b>ρ = −0.144</b>.</li>
+              <li>The dimension-matched maximum is more negative: <b>ρ = −0.289</b>.</li>
+              <li>n = 7 with tied outcomes is descriptive, never inferential.</li>
+            </ul>
+          </article>
+          <article class="next-step-card">
+            <span>→</span><h3>The next decisive test</h3>
+            <p>
+              First make the estimand optimizer-matched: use the actual effective batch objective,
+              sweep batch size, add matched random/label-shuffled controls, and use the paper's
+              full 19-function suite with many I/O samples. Scale to 7B only after that design is
+              internally stable.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-shell evidence-section reveal">
+        <details>
+          <summary>
+            <span><b>Inspect the static evidence</b><small>Original generated figures from the audited run</small></span>
+            <i>+</i>
+          </summary>
+          <div class="evidence-gallery">
+            <figure><img src="figures/gradient_heatmaps.png" alt="Per-function and average layer by module gradient heatmaps" loading="lazy" /><figcaption>All function heatmaps + average</figcaption></figure>
+            <figure><img src="figures/localization_dimension_control.png" alt="Full group and dimension matched localization comparison" loading="lazy" /><figcaption>Dimension-matching stability check</figcaption></figure>
+            <figure><img src="figures/similarity_vs_generalization.png" alt="Similarity versus generalization scatter plots" loading="lazy" /><figcaption>Predictor scatters</figcaption></figure>
+            <figure><img src="figures/matching_gap.png" alt="Same function and cross function matching distributions" loading="lazy" /><figcaption>Matching-gap distribution</figcaption></figure>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <div>
+        <span class="brand-mark">∇</span>
+        <p><b>Gradient Geometry × OOCR</b><small>Temporary explainer · actual artifacts · 2026-07-13</small></p>
+      </div>
+      <p>Primary: OLMo-2 7B · 32 layers · archived 1B pilot retained below</p>
+    </footer>
+
+    <div id="tooltip" class="tooltip" role="status" aria-live="polite"></div>
+    <div id="load-error" class="load-error" hidden>
+      The experiment data could not be loaded after automatic retries. Refresh the page or check that the temporary host is still running.
+    </div>
+  </body>
+</html>

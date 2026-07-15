@@ -55,9 +55,16 @@ def save_tensor_state(path: Path, state: dict[str, AnyFloatTensor]) -> None:
     for name, tensor in state.items():
         if tensor.device.type != "cpu":
             raise ValueError(f"tensor {name} must be offloaded to CPU before saving")
-        if not bool(t.isfinite(tensor).all().item()):
-            raise FloatingPointError(f"tensor {name} contains NaN or Inf")
         cpu_state[name] = tensor.contiguous()
+    for dtype in {tensor.dtype for tensor in cpu_state.values()}:
+        names = tuple(name for name, tensor in cpu_state.items() if tensor.dtype == dtype)
+        validation = t.cat(tuple(cpu_state[name].reshape(-1) for name in names))
+        if bool(t.isfinite(validation).all().item()):
+            continue
+        for name in names:
+            if not bool(t.isfinite(cpu_state[name]).all().item()):
+                raise FloatingPointError(f"tensor {name} contains NaN or Inf")
+        raise FloatingPointError("tensor state contains unidentified NaN or Inf")
     temporary = path.with_suffix(path.suffix + ".tmp")
     save_file(cpu_state, temporary)
     temporary.replace(path)

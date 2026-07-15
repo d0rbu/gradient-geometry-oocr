@@ -15,8 +15,8 @@ statement/branch coverage over the project package.
 2. Hypothesis properties for every evaluator, cosine scaling, phantom bounds, and
    deterministic dimension-matched indexing.
 3. Split, record-ID, role, and prompt/target token-boundary assertions.
-4. A real randomly initialized tiny `Olmo2ForCausalLM` test that requires every layer
-   and requested projection group.
+4. Real randomly initialized tiny `Olmo2ForCausalLM` and `Olmo3ForCausalLM` tests that
+   require every layer, activation-gradient interface, and requested projection group.
 5. Central finite-difference agreement with the masked-loss autograd gradient.
 6. Two-sequence running gradient means and second moments checked against explicit
    autograd tensors.

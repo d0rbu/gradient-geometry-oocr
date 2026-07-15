@@ -16,6 +16,7 @@ dependencies = [
     "safetensors>=0.6.0,<0.7",
     "torch>=2.8.0,<3",
     "transformers>=4.57.0,<5",
+    "zstandard>=0.25.0,<1",
 ]
 
 [build-system]
